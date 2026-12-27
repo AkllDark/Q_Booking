@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="th">
+<meta charset="utf-8">
+<h1 id="status">กำลังเชื่อมต่อ...</h1>
+<script src="config.js"></script>
+<script>
+  const el = document.getElementById("status");
+  fetch(CONFIG.url + "/auth/v1/health", { headers: { apikey: CONFIG.key } })
+    .then(r => el.textContent = r.ok ? "เชื่อมต่อสำเร็จ By Nat" : "ไม่สำเร็จ: " + r.status)
+    .catch(e => el.textContent = "ไม่สำเร็จ: " + e.message);
+</script>
+</html>
