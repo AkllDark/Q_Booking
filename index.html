@@ -6,7 +6,7 @@
 <script>
   const el = document.getElementById("status");
   fetch(CONFIG.url + "/auth/v1/health", { headers: { apikey: CONFIG.key } })
-    .then(r => el.textContent = r.ok ? "เชื่อมต่อสำเร็จ By Nat" : "ไม่สำเร็จ: " + r.status)
+    .then(r => el.textContent = r.ok ? "เชื่อมต่อสำเร็จ By Nat TEST Server_DEV" : "ไม่สำเร็จ: " + r.status)
     .catch(e => el.textContent = "ไม่สำเร็จ: " + e.message);
 </script>
 </html>
