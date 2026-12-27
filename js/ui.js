@@ -7,11 +7,15 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const TZ = "Asia/Bangkok";
 const timeText = d => new Intl.DateTimeFormat("th-TH", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(d));
 const dateText = d => new Intl.DateTimeFormat("th-TH", { timeZone: TZ, weekday: "long", day: "numeric", month: "short", year: "numeric" }).format(new Date(d));
-const minutesSince = d => Math.max(0, Math.floor((Date.now() - new Date(d)) / 60000));
+// เวลาปัจจุบันตามฐานข้อมูล เพราะนาฬิกาแต่ละเครื่องอาจไม่ตรง (ปรับทุกครั้งที่ดึงข้อมูล)
+let clockOffset = 0;
+const now = () => Date.now() + clockOffset;
+const minutesSince = d => Math.max(0, Math.floor((now() - new Date(d)) / 60000));
 const waitText = n => "~" + n * Api.MINUTES_PER_QUEUE + " นาที";
 
 const ERROR_TEXT = {
   OFFLINE: "ขาดการเชื่อมต่อ กรุณาลองใหม่",
+  TIMEOUT: "การเชื่อมต่อช้าเกินไป กรุณาลองใหม่",
   CLOSED: "ขณะนี้ปิดรับคิว",
   CONFLICT: "สถานะคิวเปลี่ยนไปแล้ว อัปเดตข้อมูลให้ใหม่แล้ว",
   NO_WAITING: "ไม่มีคิวที่รออยู่",
@@ -34,22 +38,36 @@ function setOnline(ok) {
   setHtml(el, `<span class="w-2 h-2 rounded-full ${ok ? "bg-success" : "bg-light-error"}"></span>${ok ? "ออนไลน์" : "ขาดการเชื่อมต่อ"}`);
 }
 
+// รอผลไม่เกิน 10 วินาที
+function withTimeout(promise, ms = 10000) {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("TIMEOUT")), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
 // ดึงข้อมูลใหม่ทุก 5 วินาที ถ้าดึงไม่ได้จะคงข้อมูลล่าสุดไว้
+// รอบอัตโนมัติจะไม่เริ่มถ้ารอบเก่ายังไม่จบ ไม่งั้นเน็ตช้าจะไม่มีรอบไหนได้แสดงผลเลย
 function startPolling(getData, render) {
-  let latest = 0;
+  let latest = 0, loading = false;
   async function refresh() {
     const mine = ++latest;
+    loading = true;
+    const sentAt = Date.now();
     try {
-      const data = await getData();
+      const data = await withTimeout(getData());
       if (mine !== latest) return;
+      // เทียบกับกึ่งกลางช่วงที่รอผล เพื่อหักเวลาเดินทางของข้อมูล
+      if (data?.server_time) clockOffset = Date.parse(data.server_time) - (sentAt + Date.now()) / 2;
       setOnline(true);
       render(data);
     } catch (e) {
       if (mine === latest) setOnline(false);
       if (!ERROR_TEXT[e.message]) console.error(e);
+    } finally {
+      if (mine === latest) loading = false;
     }
   }
-  setInterval(refresh, 5000);
+  setInterval(() => { if (!loading) refresh(); }, 5000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   window.addEventListener("online", refresh);
   window.addEventListener("offline", () => setOnline(false));

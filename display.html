@@ -56,6 +56,7 @@
     </main>
   </div>
 
+  <script src="config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/qrcode.js"></script>
@@ -67,8 +68,8 @@
     $("qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
 
     function tick() {
-      $("time").textContent = timeText(Date.now());
-      $("date").textContent = dateText(Date.now());
+      $("time").textContent = timeText(now());
+      $("date").textContent = dateText(now());
     }
     tick();
     setInterval(tick, 1000);

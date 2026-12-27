@@ -91,6 +91,7 @@
     </main>
   </div>
 
+  <script src="config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/ui.js"></script>
   <script>
@@ -153,9 +154,10 @@
       $("submit").disabled = true;
       $("submit-text").textContent = "กำลังรับคิว...";
       try {
-        if (await goToMyTicket()) return;
-        const q = await Api.createQueue({ name, party_size: size, phone });
+        if (await withTimeout(goToMyTicket())) return;
+        const q = await withTimeout(Api.createQueue({ name, party_size: size, phone, request_id: Api.getRequestId() }));
         Api.setMyTicketId(q.id);
+        Api.clearRequestId();
         location.href = "ticket.html?id=" + encodeURIComponent(q.id);
       } catch (err) {
         sending = false;

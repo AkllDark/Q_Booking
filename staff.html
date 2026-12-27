@@ -59,16 +59,10 @@
         </section>
       </div>
     </main>
-
-    <!-- ใช้ตอนทดลองเท่านั้น ลบออกเมื่อต่อ Supabase -->
-    <aside class="mt-auto rounded-md border border-dashed border-light-outline p-4 flex flex-wrap items-center gap-3">
-      <p class="text-body-md text-light-on-surface-variant mr-auto">โหมดข้อมูลจำลอง ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น</p>
-      <button id="demo-add" class="px-4 py-2 rounded-md border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-variant">เพิ่มลูกค้าจำลอง</button>
-      <button id="demo-reset" class="px-4 py-2 rounded-md border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-variant">เริ่มข้อมูลใหม่</button>
-    </aside>
   </div>
   <div id="toast" role="status" class="fixed bottom-5 left-1/2 -translate-x-1/2 max-w-[calc(100vw-40px)] rounded-md bg-light-inverse-surface text-light-inverse-on-surface px-5 py-3 text-body-lg shadow-sm" hidden></div>
 
+  <script src="config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/ui.js"></script>
   <script>
@@ -113,7 +107,7 @@
 
     function render(s) {
       state = s;
-      $("clock").textContent = dateText(Date.now()) + " • " + timeText(Date.now()) + " น.";
+      $("clock").textContent = dateText(now()) + " • " + timeText(now()) + " น.";
       const q = s.serving;
       if (q) {
         const min = minutesSince(q.last_called_at), late = min >= 5;
@@ -173,9 +167,6 @@
       const ok = await confirmBox({ title: "ยกเลิกคิว " + q.queue_code + "?", detail: q.customer_name + " • " + q.party_size + " ท่าน", yes: "ยกเลิกคิว" });
       if (ok) run(() => Api.staffCancel(q.id), "ยกเลิกคิว " + q.queue_code + " แล้ว");
     });
-
-    $("demo-add").onclick = () => run(Api.demoAddCustomer, q => "เพิ่ม " + q.queue_code + " แล้ว");
-    $("demo-reset").onclick = () => run(async () => Api.demoReset(), "เริ่มข้อมูลใหม่แล้ว");
   </script>
 </body>
 </html>
