@@ -1,14 +1,172 @@
 <!DOCTYPE html>
 <html lang="th">
-<meta charset="utf-8">
-<h1 id="status">กำลังเชื่อมต่อ...</h1>
-<script src="config.js"></script>
-<script>
-  const el = document.getElementById("status");
-  fetch(CONFIG.url + "/auth/v1/health", { headers: { apikey: CONFIG.key } })
-    .then(r => el.textContent = r.ok
-      ? "เชื่อมต่อสำเร็จ By Nat - " + (isLocal ? "DEV" : "PRO")
-      : "ไม่สำเร็จ: " + r.status)
-    .catch(e => el.textContent = "ไม่สำเร็จ: " + e.message);
-</script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>รับคิว - ครัวนที</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700&family=Sarabun:wght@400;500&family=IBM+Plex+Mono:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen w-full max-w-md mx-auto px-page-margin py-6 flex flex-col gap-5">
+    <header class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span></div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-md">ครัวนที</span>
+          <span class="text-label-sm text-light-on-surface-variant">สาขาสยามสแควร์</span>
+        </div>
+      </div>
+      <div id="conn" role="status"></div>
+    </header>
+
+    <p class="rounded-md bg-warning-container text-on-warning-container px-4 py-3 text-body-md">
+      <strong class="font-label">ระบบทดลอง</strong> กรุณาอย่ากรอกชื่อหรือเบอร์จริง
+    </p>
+
+    <section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 flex items-center justify-between gap-4">
+      <div class="flex flex-col gap-0.5">
+        <span class="font-label text-label-sm text-light-on-surface-variant">คิวปัจจุบันหน้าร้าน</span>
+        <span id="now-serving" class="font-mono text-mono-lg text-light-primary">-</span>
+      </div>
+      <div class="h-10 w-px bg-light-outline-variant"></div>
+      <div class="flex flex-col gap-0.5 text-right">
+        <span class="font-label text-label-sm text-light-on-surface-variant">คิวรอทั้งหมด</span>
+        <span id="waiting" class="font-title text-title-lg tabular-nums">-</span>
+      </div>
+    </section>
+
+    <main class="flex-1 flex flex-col gap-5">
+      <section id="closed" hidden class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-8 flex flex-col items-center text-center gap-2">
+        <span class="material-symbols-outlined text-display-lg text-light-outline" aria-hidden="true">event_busy</span>
+        <h1 class="font-headline text-headline-md">ขณะนี้ปิดรับคิว</h1>
+        <p class="text-body-lg text-light-on-surface-variant">กรุณาสอบถามพนักงานหน้าร้าน</p>
+      </section>
+
+      <section id="open" hidden class="flex flex-col gap-5">
+        <div class="flex flex-col gap-1">
+          <h1 class="font-headline text-display-lg-mobile">ลงทะเบียนรับคิว</h1>
+          <p class="text-body-md text-light-on-surface-variant">กรอกชื่อและจำนวนท่านเพื่อรับบัตรคิวออนไลน์</p>
+        </div>
+
+        <form id="form" novalidate class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-5">
+          <div class="flex flex-col gap-1.5">
+            <label for="name" class="font-label text-label-lg">ชื่อลูกค้า *</label>
+            <input id="name" type="text" maxlength="100" autocomplete="off" placeholder="เช่น คุณพิมพ์ชนก" aria-describedby="name-error" class="px-4 w-full py-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant placeholder:text-light-outline text-body-lg focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+            <p id="name-error" aria-live="polite" class="text-body-md text-light-error"></p>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <span id="size-label" class="font-label text-label-lg">จำนวนคน *</span>
+            <div role="group" aria-labelledby="size-label" class="flex items-center justify-between gap-3 p-3 rounded-md bg-light-surface-container-low border border-light-outline-variant">
+              <button id="minus" type="button" aria-label="ลดจำนวนคน" class="inline-flex items-center justify-center w-11 h-11 rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-variant"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">remove</span></button>
+              <div aria-live="polite" class="flex items-baseline gap-1.5">
+                <span id="size" class="font-headline text-headline-lg text-light-primary tabular-nums">2</span>
+                <span class="text-body-lg">ท่าน</span>
+              </div>
+              <button id="plus" type="button" aria-label="เพิ่มจำนวนคน" class="inline-flex items-center justify-center w-11 h-11 rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-variant"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span></button>
+            </div>
+            <div id="presets" class="grid grid-cols-4 gap-2"></div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="phone" class="font-label text-label-lg">เบอร์โทรศัพท์ (ไม่บังคับ)</label>
+            <div class="relative flex items-center">
+              <span class="absolute left-3.5 text-light-on-surface-variant pointer-events-none flex"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">call</span></span>
+              <input id="phone" type="tel" inputmode="tel" maxlength="14" autocomplete="off" placeholder="081-234-5678" aria-describedby="phone-hint phone-error" class="pl-11 pr-4 w-full py-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant placeholder:text-light-outline text-body-lg focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+            </div>
+            <p id="phone-hint" class="text-body-md text-light-on-surface-variant">ให้พนักงานโทรตามเมื่อถึงคิว</p>
+            <p id="phone-error" aria-live="polite" class="text-body-md text-light-error"></p>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <button id="submit" type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">confirmation_number</span><span id="submit-text">รับคิว</span></button>
+            <p id="form-error" aria-live="polite" class="text-body-md text-light-error text-center"></p>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    const PRESETS = [1, 2, 4, 6];
+    let size = 2;
+    let sending = false;
+
+    function renderSize() {
+      $("size").textContent = size;
+      $("minus").disabled = size <= 1;
+      $("plus").disabled = size >= 20;
+      [...$("presets").children].forEach(b => {
+        const on = Number(b.value) === size;
+        b.setAttribute("aria-pressed", on);
+        b.className = "py-2.5 rounded border font-label text-label-sm " +
+          (on ? "border-light-primary bg-light-surface-variant text-light-primary" : "border-light-outline-variant hover:border-light-primary");
+      });
+    }
+    $("presets").innerHTML = PRESETS.map(n => `<button type="button" value="${n}">${n} ท่าน</button>`).join("");
+    $("presets").onclick = e => { if (e.target.value) { size = Number(e.target.value); renderSize(); } };
+    $("minus").onclick = () => { size--; renderSize(); };
+    $("plus").onclick = () => { size++; renderSize(); };
+    renderSize();
+
+    // เครื่องนี้มีคิวของวันนี้ค้างอยู่ ให้ไปบัตรคิวเดิม
+    async function goToMyTicket() {
+      const id = Api.getMyTicketId();
+      if (!id) return false;
+      const t = await Api.getTicket(id);
+      if (!t || !["waiting", "serving", "skipped"].includes(t.status)) return false;
+      location.replace("ticket.html?id=" + encodeURIComponent(id));
+      return true;
+    }
+
+    const refresh = startPolling(async () => (sending || await goToMyTicket()) ? null : Api.getShopStatus(), s => {
+      if (!s) return;
+      $("now-serving").textContent = s.now_serving || "-";
+      $("waiting").textContent = s.waiting_count ? `${s.waiting_count} คิว (${waitText(s.waiting_count)})` : "ไม่มีคิวรอ";
+      $("open").hidden = !s.is_open;
+      $("closed").hidden = s.is_open;
+    });
+
+    $("name").oninput = () => { $("name-error").textContent = ""; };
+    $("phone").oninput = () => { $("phone-error").textContent = ""; };
+
+    $("form").onsubmit = async e => {
+      e.preventDefault();
+      if (sending) return;
+      const name = $("name").value.trim();
+      const phone = $("phone").value.replace(/[\s-]/g, "");
+      const badName = !name;
+      const badPhone = phone && !/^0\d{8,9}$/.test(phone);
+      $("name-error").textContent = badName ? "กรุณากรอกชื่อ" : "";
+      $("phone-error").textContent = badPhone ? ERROR_TEXT.BAD_PHONE : "";
+      $("form-error").textContent = "";
+      if (badName) return $("name").focus();
+      if (badPhone) return $("phone").focus();
+
+      sending = true;
+      $("submit").disabled = true;
+      $("submit-text").textContent = "กำลังรับคิว...";
+      try {
+        if (await goToMyTicket()) return;
+        const q = await Api.createQueue({ name, party_size: size, phone });
+        Api.setMyTicketId(q.id);
+        location.href = "ticket.html?id=" + encodeURIComponent(q.id);
+      } catch (err) {
+        sending = false;
+        $("submit").disabled = false;
+        $("submit-text").textContent = "รับคิว";
+        $("form-error").textContent = errorText(err);
+        refresh();
+      }
+    };
+    // กดย้อนกลับจากบัตรคิว ให้ตรวจสถานะใหม่ทุกครั้ง
+    window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+  </script>
+</body>
 </html>

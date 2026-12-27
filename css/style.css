@@ -1,0 +1,19 @@
+.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+[hidden] { display: none !important; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, a:focus-visible { outline: 3px solid #0037B0; outline-offset: 2px; }
+dialog { border: 0; padding: 0; background: transparent; width: min(400px, calc(100vw - 40px)); margin: auto; }
+dialog::backdrop { background: rgba(24, 28, 31, .5); }
+
+/* เลขคิวบนจอร้าน ให้อ่านได้จากไกลๆ */
+.display-code { font-size: clamp(88px, 17vw, 260px); line-height: 1; font-weight: 700; letter-spacing: -.02em; }
+
+/* กะพริบเน้นตอนเรียกคิว 10 วินาที */
+@keyframes call-flash {
+  0%, 100% { background-color: #0037B0; color: #FFFFFF; }
+  50% { background-color: #FFDBCE; color: #571A00; }
+}
+.flash { animation: call-flash 1s ease-in-out 10; }
+@media (prefers-reduced-motion: reduce) {
+  .flash { animation: none; box-shadow: inset 0 0 0 16px #FD651E; }
+}

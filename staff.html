@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>หน้าพนักงาน - ครัวนที</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700&family=Sarabun:wght@400;500&family=IBM+Plex+Mono:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-col gap-6">
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-light-outline-variant">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span></div>
+        <div class="flex flex-col min-w-0">
+          <h1 class="font-title text-title-md">ครัวนที - จัดการคิว</h1>
+          <span id="clock" class="text-body-md text-light-on-surface-variant tabular-nums"></span>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <div id="conn" role="status"></div>
+        <button id="toggle" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md font-label text-label-lg" disabled></button>
+      </div>
+    </header>
+
+    <main class="grid grid-cols-12 gap-6 items-start">
+      <section class="col-span-12 lg:col-span-5 flex flex-col gap-5">
+        <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-6 shadow-sm flex flex-col gap-5">
+          <h2 class="font-title text-title-md text-light-on-surface-variant">คิวที่กำลังเรียก</h2>
+          <div id="serving"></div>
+          <div class="flex flex-col gap-3 pt-4 border-t border-light-outline-variant">
+            <button id="next" disabled class="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">campaign</span><span id="next-text">เรียกคิวถัดไป</span></button>
+            <div class="grid grid-cols-3 gap-3">
+              <button id="finish" disabled class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md font-label text-label-lg flex-col sm:flex-row !gap-1 sm:!gap-2 !px-2 whitespace-nowrap bg-success-container text-on-success-container hover:opacity-90"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">check</span>จบคิว</button>
+              <button id="recall" disabled class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md font-label text-label-lg flex-col sm:flex-row !gap-1 sm:!gap-2 !px-2 whitespace-nowrap border border-light-outline-variant text-light-primary hover:bg-light-surface-variant"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">replay</span>เรียกซ้ำ</button>
+              <button id="skip" disabled class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md font-label text-label-lg flex-col sm:flex-row !gap-1 sm:!gap-2 !px-2 whitespace-nowrap bg-warning-container text-on-warning-container hover:opacity-90"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">skip_next</span>ข้ามคิว</button>
+            </div>
+          </div>
+        </article>
+
+        <dl class="grid grid-cols-3 gap-4">
+          <div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4"><dt class="font-label text-label-sm text-light-on-surface-variant">รออยู่</dt><dd id="stat-waiting" class="font-headline text-headline-md text-light-primary tabular-nums">-</dd></div>
+          <div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4"><dt class="font-label text-label-sm text-light-on-surface-variant">จบแล้ว</dt><dd id="stat-done" class="font-headline text-headline-md tabular-nums">-</dd></div>
+          <div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4"><dt class="font-label text-label-sm text-light-on-surface-variant">ถูกข้าม</dt><dd id="stat-skipped" class="font-headline text-headline-md text-light-secondary tabular-nums">-</dd></div>
+        </dl>
+      </section>
+
+      <div class="col-span-12 lg:col-span-7 flex flex-col gap-6">
+        <section class="flex flex-col gap-3">
+          <h2 class="font-headline text-headline-md">คิวที่รอ</h2>
+          <ul id="waiting" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant"></ul>
+        </section>
+        <section class="flex flex-col gap-3">
+          <h2 class="font-headline text-headline-md">คิวที่ถูกข้าม</h2>
+          <ul id="skipped" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant"></ul>
+        </section>
+      </div>
+    </main>
+
+    <!-- ใช้ตอนทดลองเท่านั้น ลบออกเมื่อต่อ Supabase -->
+    <aside class="mt-auto rounded-md border border-dashed border-light-outline p-4 flex flex-wrap items-center gap-3">
+      <p class="text-body-md text-light-on-surface-variant mr-auto">โหมดข้อมูลจำลอง ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น</p>
+      <button id="demo-add" class="px-4 py-2 rounded-md border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-variant">เพิ่มลูกค้าจำลอง</button>
+      <button id="demo-reset" class="px-4 py-2 rounded-md border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-variant">เริ่มข้อมูลใหม่</button>
+    </aside>
+  </div>
+  <div id="toast" role="status" class="fixed bottom-5 left-1/2 -translate-x-1/2 max-w-[calc(100vw-40px)] rounded-md bg-light-inverse-surface text-light-inverse-on-surface px-5 py-3 text-body-lg shadow-sm" hidden></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    const ACTIONS = ["next", "finish", "recall", "skip"];
+    let state = null;
+    let busy = false;
+    let toastTimer;
+
+    function toast(msg) {
+      $("toast").textContent = msg;
+      $("toast").hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4000);
+    }
+
+    const phoneLink = q => q.phone
+      ? `<a href="tel:${esc(q.phone)}" class="inline-flex items-center gap-1 text-light-primary underline underline-offset-2 tabular-nums"><span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>${esc(q.phone)}</a>`
+      : `<span class="text-light-on-surface-variant">ไม่มีเบอร์</span>`;
+
+    const row = (q, buttons) => `
+      <li class="p-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <span class="font-mono text-mono-lg text-light-primary">${q.queue_code}</span>
+        <div class="flex-1 min-w-[150px]">
+          <p class="font-title text-title-md break-words">${esc(q.customer_name)}</p>
+          <p class="text-body-md text-light-on-surface-variant tabular-nums">${q.party_size} ท่าน • รอ ${minutesSince(q.created_at)} นาที</p>
+        </div>
+        <span class="text-body-md">${phoneLink(q)}</span>
+        <span class="flex gap-2 ml-auto">${buttons}</span>
+      </li>`;
+    const rowButton = (act, q, text, tone) =>
+      `<button data-act="${act}" data-id="${q.id}" aria-label="${text} ${q.queue_code}" class="px-3 py-2 rounded font-label text-label-lg ${tone}">${text}</button>`;
+    const cancelButton = q => rowButton("cancel", q, "ยกเลิก", "bg-light-error-container text-light-on-error-container hover:bg-light-error hover:text-light-on-error");
+    const empty = text => `<li class="p-8 text-center text-body-lg text-light-on-surface-variant">${text}</li>`;
+
+    function syncButtons() {
+      const cur = state && state.serving;
+      $("next").disabled = busy || !state || !state.waiting.length;
+      $("next-text").textContent = !state || state.waiting.length ? "เรียกคิวถัดไป" + (state ? " (" + state.waiting[0].queue_code + ")" : "") : "ไม่มีคิวรอ";
+      ["finish", "recall", "skip"].forEach(b => { $(b).disabled = busy || !cur; });
+      $("toggle").disabled = busy || !state;
+    }
+
+    function render(s) {
+      state = s;
+      $("clock").textContent = dateText(Date.now()) + " • " + timeText(Date.now()) + " น.";
+      const q = s.serving;
+      if (q) {
+        const min = minutesSince(q.last_called_at), late = min >= 5;
+        setHtml($("serving"), `
+          <div class="rounded-md border p-5 flex flex-wrap items-end justify-between gap-4 ${late ? "bg-warning-container border-warning text-on-warning-container" : "bg-light-surface-container-low border-light-outline-variant"}">
+            <div class="flex flex-col gap-1 min-w-0">
+              <span class="font-mono text-display-lg ${late ? "" : "text-light-primary"}">${q.queue_code}</span>
+              <span class="font-title text-title-md break-words">${esc(q.customer_name)} • ${q.party_size} ท่าน</span>
+              <span class="text-body-lg">${phoneLink(q)}</span>
+            </div>
+            <p class="text-body-md tabular-nums">เรียกเมื่อ ${timeText(q.last_called_at)} น.<br><strong class="font-label">${late ? "เกิน 5 นาทีแล้ว" : min ? "ผ่านไป " + min + " นาที" : "เพิ่งเรียก"}</strong></p>
+          </div>`);
+      } else {
+        setHtml($("serving"), `<p class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-8 text-center text-body-lg text-light-on-surface-variant">ยังไม่มีคิวที่กำลังเรียก</p>`);
+      }
+      setHtml($("waiting"), s.waiting.map(q => row(q, cancelButton(q))).join("") || empty("ไม่มีคิวที่รออยู่"));
+      setHtml($("skipped"), s.skipped.map(q => row(q, rowButton("restore", q, "เรียกกลับ", "bg-light-primary text-light-on-primary hover:bg-light-primary-container") + cancelButton(q))).join("") || empty("ไม่มีคิวที่ถูกข้าม"));
+      $("stat-waiting").textContent = s.waiting.length;
+      $("stat-done").textContent = s.done_count;
+      $("stat-skipped").textContent = s.skipped.length;
+      setHtml($("toggle"), `<span class="material-symbols-outlined text-title-lg" aria-hidden="true">${s.is_open ? "block" : "play_arrow"}</span>${s.is_open ? "ปิดรับคิว" : "เปิดรับคิว"}`);
+      $("toggle").className = "inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md font-label text-label-lg " + (s.is_open ? "border border-light-error text-light-error hover:bg-light-error-container" : "bg-success text-on-success hover:opacity-90");
+      syncButtons();
+    }
+
+    const refresh = startPolling(Api.staffGetQueues, render);
+
+    // ทุกปุ่มผ่านที่นี่ กันกดซ้ำระหว่างรอผล
+    async function run(work, done) {
+      if (busy) return;
+      busy = true;
+      syncButtons();
+      try {
+        const result = await work();
+        toast(typeof done === "function" ? done(result) : done);
+      } catch (e) {
+        toast(errorText(e));
+      }
+      await refresh();
+      busy = false;
+      syncButtons();
+    }
+    const cur = () => state.serving || {};
+
+    $("next").onclick = () => run(() => Api.staffNext(cur().id), code => "เรียกคิว " + code + " แล้ว");
+    $("finish").onclick = () => { const c = cur(); run(() => Api.staffFinish(c.id), "จบคิว " + c.queue_code + " แล้ว"); };
+    $("recall").onclick = () => { const c = cur(); run(() => Api.staffRecall(c.id), "เรียกคิว " + c.queue_code + " ซ้ำแล้ว"); };
+    $("skip").onclick = () => { const c = cur(); run(() => Api.staffSkip(c.id), "ข้ามคิว " + c.queue_code + " แล้ว"); };
+    $("toggle").onclick = () => { const open = !state.is_open; run(() => Api.staffSetOpen(open), open ? "เปิดรับคิวแล้ว" : "ปิดรับคิวแล้ว คิวเดิมยังเรียกต่อได้"); };
+
+    document.querySelector("main").addEventListener("click", async e => {
+      const btn = e.target.closest("[data-act]");
+      if (!btn || busy) return;
+      const q = [...state.waiting, ...state.skipped].find(x => x.id === btn.dataset.id);
+      if (!q) return;
+      if (btn.dataset.act === "restore") return run(() => Api.staffRestore(q.id), "เรียกคิว " + q.queue_code + " กลับมาแล้ว");
+      const ok = await confirmBox({ title: "ยกเลิกคิว " + q.queue_code + "?", detail: q.customer_name + " • " + q.party_size + " ท่าน", yes: "ยกเลิกคิว" });
+      if (ok) run(() => Api.staffCancel(q.id), "ยกเลิกคิว " + q.queue_code + " แล้ว");
+    });
+
+    $("demo-add").onclick = () => run(Api.demoAddCustomer, q => "เพิ่ม " + q.queue_code + " แล้ว");
+    $("demo-reset").onclick = () => run(async () => Api.demoReset(), "เริ่มข้อมูลใหม่แล้ว");
+  </script>
+</body>
+</html>

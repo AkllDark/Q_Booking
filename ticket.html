@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>บัตรคิวของคุณ - ครัวนที</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700&family=Sarabun:wght@400;500&family=IBM+Plex+Mono:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen w-full max-w-md mx-auto px-page-margin py-6 flex flex-col gap-5">
+    <header class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span></div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-md">ครัวนที</span>
+          <span class="text-label-sm text-light-on-surface-variant">บัตรคิวของคุณ</span>
+        </div>
+      </div>
+      <div id="conn" role="status"></div>
+    </header>
+    <main id="main" class="flex-1 flex flex-col gap-5"></main>
+    <footer id="footer" class="text-center text-label-sm text-light-on-surface-variant"></footer>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    const id = new URLSearchParams(location.search).get("id");
+    let lastCalled;
+
+    const icon = (name, size = "text-title-lg") => `<span class="material-symbols-outlined ${size}" aria-hidden="true">${name}</span>`;
+
+    // หน้าตาของแต่ละสถานะ (Spec v2 ข้อ 3.2)
+    const VIEW = {
+      waiting: { badge: "กำลังรอคิว", icon: "schedule", tone: "bg-light-secondary-container text-light-on-secondary-container" },
+      skipped: { badge: "ถูกข้าม", icon: "skip_next", tone: "bg-warning-container text-on-warning-container",
+        title: "คิวของคุณถูกข้าม", text: "กรุณาติดต่อพนักงานหน้าร้าน" },
+      cancelled: { badge: "ยกเลิกแล้ว", icon: "cancel", tone: "bg-light-error-container text-light-on-error-container",
+        title: "คิวนี้ถูกยกเลิกแล้ว", text: "ถ้ายังต้องการใช้บริการ กรุณารับคิวใหม่", again: true },
+      done: { badge: "จบแล้ว", icon: "check_circle", tone: "bg-success-container text-on-success-container",
+        title: "ขอบคุณที่ใช้บริการ", text: "แล้วพบกันใหม่", again: true },
+      expired: { badge: "หมดอายุ", icon: "history", tone: "bg-light-surface-container-high text-light-on-surface-variant",
+        title: "บัตรคิวนี้หมดอายุแล้ว", text: "บัตรคิวใช้ได้เฉพาะวันที่รับคิวเท่านั้น", again: true }
+    };
+
+    const againButton = `<a href="index.html" data-again class="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">${icon("confirmation_number")}รับคิวใหม่</a>`;
+
+    const details = t => `
+      <dl class="w-full pt-3 border-t border-current/20 grid grid-cols-2 gap-4 text-left">
+        <div class="min-w-0"><dt class="font-label text-label-sm opacity-80">ชื่อลูกค้า</dt><dd class="font-title text-title-md break-words">${esc(t.customer_name)}</dd></div>
+        <div class="text-right"><dt class="font-label text-label-sm opacity-80">จำนวนคน</dt><dd class="font-title text-title-md tabular-nums">${t.party_size} ท่าน</dd></div>
+      </dl>`;
+
+    function render(t) {
+      const main = $("main");
+      if (!t) {
+        $("footer").textContent = "";
+        return setHtml(main, `<section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-8 flex flex-col items-center text-center gap-2">
+          ${icon("search_off", "text-display-lg text-light-outline")}
+          <h1 class="font-headline text-headline-md">ไม่พบบัตรคิวนี้</h1>
+          <p class="text-body-lg text-light-on-surface-variant">ลิงก์อาจไม่ถูกต้อง กรุณารับคิวใหม่</p></section>${againButton}`);
+      }
+      $("footer").textContent = "รับคิวเมื่อ " + timeText(t.created_at) + " น." + (t.status === "waiting" ? " • ไม่ต้องรีเฟรชหน้าจอ" : "");
+
+      if (t.status === "serving") {
+        document.title = "ถึงคิวแล้ว! " + t.queue_code;
+        setHtml(main, `<section id="called" role="alert" class="flex-1 rounded-lg bg-light-primary text-light-on-primary p-6 flex flex-col items-center justify-between text-center gap-6">
+          <div class="flex-1 flex flex-col items-center justify-center gap-4">
+            ${icon("notifications_active", "text-display-xl")}
+            <h1 class="font-headline text-headline-lg">ถึงคิวของคุณแล้ว</h1>
+            <span class="font-mono font-bold text-[88px] leading-none">${t.queue_code}</span>
+            <p class="text-title-lg font-title">กรุณาติดต่อพนักงานภายใน 5 นาที</p>
+            <p class="text-body-lg opacity-90">เรียกเมื่อ ${timeText(t.last_called_at)} น.</p>
+          </div>${details(t)}</section>`);
+        if (lastCalled !== t.last_called_at) {
+          const box = $("called");
+          box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
+        }
+        lastCalled = t.last_called_at;
+        return;
+      }
+      lastCalled = undefined;
+      document.title = "บัตรคิว " + t.queue_code + " - ครัวนที";
+
+      const v = VIEW[t.status];
+      const middle = t.status === "waiting"
+        ? `<div class="w-full rounded-md bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col items-center gap-1">
+             ${t.ahead ? `<span class="text-body-md text-light-on-surface-variant">อีก</span>
+               <span class="font-headline text-headline-lg text-light-secondary tabular-nums">${t.ahead} คิว</span>
+               <span class="text-body-md text-light-on-surface-variant">เวลารอโดยประมาณ ${waitText(t.ahead)}</span>`
+             : `<span class="font-headline text-headline-lg text-light-secondary">คิวถัดไป</span>
+               <span class="text-body-md text-light-on-surface-variant">กรุณารอใกล้หน้าร้าน</span>`}</div>`
+        : `<div class="w-full rounded-md ${v.tone} p-5 flex flex-col items-center gap-1.5">
+             ${icon(v.icon, "text-display-lg")}
+             <h1 class="font-title text-title-lg">${v.title}</h1><p class="text-body-lg">${v.text}</p></div>`;
+
+      setHtml(main, `
+        <section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col items-center text-center gap-4 shadow-sm">
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full font-label text-label-sm ${v.tone}">${icon(v.icon, "text-title-md")}${v.badge}</span>
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-body-md text-light-on-surface-variant">หมายเลขคิวของคุณ</span>
+            <span class="font-mono text-display-lg ${t.status === "waiting" || t.status === "skipped" ? "text-light-primary" : "text-light-outline"}">${t.queue_code}</span>
+          </div>
+          ${middle}${details(t)}
+        </section>
+        ${t.status === "waiting" || t.status === "skipped" ? `<section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 flex items-center justify-between gap-4">
+          <span class="flex items-center gap-3 font-label text-label-lg">
+            <span class="w-10 h-10 rounded bg-light-surface-variant text-light-primary flex items-center justify-center">${icon("campaign")}</span>คิวที่กำลังเรียกตอนนี้</span>
+          <span class="font-mono text-mono-lg text-light-primary">${t.now_serving || "-"}</span></section>` : ""}
+        ${t.status === "waiting" ? `<button id="cancel" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-light-error-container text-light-on-error-container font-label text-label-lg hover:bg-light-error hover:text-light-on-error">${icon("cancel")}ยกเลิกคิวของฉัน</button>
+          <p id="cancel-error" aria-live="polite" class="text-body-md text-light-error text-center"></p>` : ""}
+        ${v.again ? againButton : ""}`);
+    }
+
+    const refresh = startPolling(() => id ? Api.getTicket(id) : null, render);
+
+    $("main").onclick = async e => {
+      if (e.target.closest("[data-again]") && Api.getMyTicketId() === id) return Api.setMyTicketId(null);
+      const btn = e.target.closest("#cancel");
+      if (!btn) return;
+      const ok = await confirmBox({ title: "ยกเลิกคิวของคุณ?", detail: "ถ้ายกเลิกแล้วต้องรับคิวใหม่และต่อท้ายแถว", yes: "ยกเลิกคิว" });
+      if (!ok) return;
+      try { await Api.cancelMyQueue(id); }
+      catch (err) { if ($("cancel-error")) $("cancel-error").textContent = errorText(err); }
+      refresh();
+    };
+  </script>
+</body>
+</html>
