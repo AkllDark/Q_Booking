@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>จอแสดงคิว - ครัวนที</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700&family=Sarabun:wght@400;500&family=IBM+Plex+Mono:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen w-full px-5 sm:px-8 lg:px-10 py-6 lg:py-8 flex flex-col gap-6 lg:gap-8">
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-light-outline-variant">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span></div>
+        <div class="flex flex-col min-w-0">
+          <h1 class="font-title text-title-md">ครัวนที</h1>
+          <span class="text-body-lg text-light-on-surface-variant">สาขาสยามสแควร์</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-6">
+        <div id="conn" role="status"></div>
+        <div class="text-right">
+          <p id="time" class="font-mono text-display-lg"></p>
+          <p id="date" class="text-body-lg text-light-on-surface-variant"></p>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 grid grid-cols-12 gap-6 lg:gap-8 items-stretch">
+      <section id="hero" class="col-span-12 lg:col-span-8 rounded-lg bg-light-primary text-light-on-primary p-6 lg:p-10 flex flex-col items-center justify-between text-center gap-8">
+        <h2 class="font-headline text-headline-lg lg:text-display-lg">คิวปัจจุบัน</h2>
+        <div id="now" aria-live="assertive" class="w-full"></div>
+        <p id="hint" class="font-title text-title-lg lg:text-headline-lg"></p>
+      </section>
+
+      <section class="col-span-12 lg:col-span-4 flex flex-col gap-6">
+        <article class="flex-1 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4">
+          <header class="flex items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">
+            <h2 class="font-headline text-headline-md">คิวถัดไป</h2>
+            <span id="count" class="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg tabular-nums"></span>
+          </header>
+          <ol id="next" class="flex flex-col gap-3"></ol>
+        </article>
+        <article id="qr-card" hidden class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 flex items-center gap-5">
+          <div id="qr" class="w-32 h-32 shrink-0 bg-white" role="img" aria-label="QR Code สำหรับรับคิว"></div>
+          <div class="flex flex-col gap-1">
+            <h2 class="font-title text-headline-md">สแกนเพื่อรับคิว</h2>
+            <p class="text-body-lg text-light-on-surface-variant">ติดตามคิวบนมือถือได้ทันที</p>
+          </div>
+        </article>
+        <article id="closed-card" hidden class="rounded-lg bg-warning-container text-on-warning-container p-6 text-center font-headline text-headline-md">ปิดรับคิวแล้ว</article>
+      </section>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/qrcode.js"></script>
+  <script>
+    // QR ลิงก์ไปหน้ารับคิวของเว็บที่เปิดอยู่
+    const qr = qrcode(0, "M");
+    qr.addData(new URL("index.html", location.href).href);
+    qr.make();
+    $("qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
+
+    function tick() {
+      $("time").textContent = timeText(now());
+      $("date").textContent = dateText(now());
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    let lastCalled;
+    startPolling(Api.getDisplay, d => {
+      setHtml($("now"), d.now_serving
+        ? `<span class="display-code font-mono">${d.now_serving}</span>`
+        : `<span class="font-headline text-display-lg lg:text-display-xl">กรุณารอเรียกคิว</span>`);
+      $("hint").textContent = d.now_serving ? "กรุณาติดต่อพนักงานหน้าร้าน" : "";
+      $("count").textContent = "รอ " + d.waiting_count + " คิว";
+      setHtml($("next"), d.next.map(code => `<li class="px-5 py-3 rounded-md bg-light-surface-container-low border border-light-outline-variant font-mono text-headline-lg text-light-primary">${code}</li>`).join("")
+        || `<li class="py-8 text-center text-body-lg text-light-on-surface-variant">ไม่มีคิวที่รออยู่</li>`);
+      $("qr-card").hidden = !d.is_open;
+      $("closed-card").hidden = d.is_open;
+
+      // กะพริบเมื่อเรียกคิวใหม่หรือเรียกซ้ำ (ไม่กะพริบตอนเพิ่งเปิดหน้า)
+      const hero = $("hero");
+      if (!d.now_serving) hero.classList.remove("flash");
+      else if (lastCalled !== undefined && lastCalled !== d.last_called_at) {
+        hero.classList.remove("flash"); void hero.offsetWidth; hero.classList.add("flash");
+      }
+      lastCalled = d.last_called_at;
+    });
+  </script>
+</body>
+</html>
